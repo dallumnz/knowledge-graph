@@ -2,24 +2,26 @@
 
 namespace App\Services;
 
+use App\Contracts\Ai\EmbeddingProviderInterface;
 use App\Models\Embedding;
 use App\Models\Node;
+use App\Services\Ai\AiProviderFactory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Service for generating and managing embeddings using LMStudio.
+ * Service for generating and managing embeddings.
  *
- * Makes direct HTTP calls to LMStudio's OpenAI-compatible embeddings API.
- * Supports caching of embeddings to avoid re-calling LMStudio for same text.
+ * Uses the configured AI provider (local-ai, LMStudio, or OpenAI) via AiProviderFactory.
+ * Supports caching of embeddings to avoid re-calling the API for same text.
  */
 class EmbeddingService
 {
     /**
-     * The LMStudio base URL.
+     * The embedding provider instance.
      */
-    private string $baseUrl;
+    private EmbeddingProviderInterface $provider;
 
     /**
      * The embedding model name.
@@ -54,22 +56,21 @@ class EmbeddingService
     /**
      * Create a new embedding service instance.
      */
-    public function __construct()
+    public function __construct(?EmbeddingProviderInterface $provider = null)
     {
-        $this->baseUrl = rtrim(config('ai.providers.lmstudio.url', 'http://localhost:1234'), '/');
-        $this->model = config('ai.embeddings.model', 'text-embedding-nomic-embed-text-v2');
+        $this->provider = $provider ?? AiProviderFactory::makeEmbeddingProvider();
+        $this->model = config('ai.embeddings.model', 'nomic-embed-text-v1.5');
         $this->dimensions = config('ai.embeddings.dimensions', 768);
-        $this->maxRetries = config('ai.embeddings.max_retries', 3);
-        $this->retryDelayMs = config('ai.embeddings.retry_delay_ms', 1000);
+        $this->maxRetries = config('ai.retry.max_attempts', 3);
+        $this->retryDelayMs = config('ai.retry.base_delay_ms', 1000);
         $this->cacheEnabled = config('ai.embeddings.cache', false);
         $this->cacheTtl = config('ai.embeddings.cache_ttl', 86400); // 24 hours
     }
 
     /**
-     * Generate an embedding for the given text using LMStudio.
+     * Generate an embedding for the given text using the configured provider.
      *
-     * Checks cache first if enabled. Makes direct HTTP call to LMStudio's
-     * /v1/embeddings endpoint.
+     * Checks cache first if enabled. Uses the AI provider (local-ai, LMStudio, or OpenAI).
      *
      * @param string $text
      * @return array<float>|null
@@ -92,67 +93,34 @@ class EmbeddingService
             }
         }
 
-        $lastException = null;
+        try {
+            $embedding = $this->provider->generate($text);
 
-        for ($attempt = 1; $attempt <= $this->maxRetries; $attempt++) {
-            try {
-                $response = Http::withHeaders([
-                    'Content-Type' => 'application/json',
-                ])->post("{$this->baseUrl}/v1/embeddings", [
-                    'model' => $this->model,
-                    'input' => $text,
-                ]);
-
-                if ($response->failed()) {
-                    throw new \Exception($response->body());
-                }
-
-                $data = $response->json();
-
-                if (!isset($data['data'][0]['embedding'])) {
-                    Log::error('Invalid LMStudio response', ['response' => $data]);
-                    return null;
-                }
-
-                $embedding = $data['data'][0]['embedding'];
-
-                if (count($embedding) !== $this->dimensions) {
-                    Log::warning('Embedding dimensions mismatch', [
-                        'expected' => $this->dimensions,
-                        'actual' => count($embedding),
-                    ]);
-                }
-
-                if ($attempt > 1) {
-                    Log::info('Embedding generated after retry', ['attempt' => $attempt]);
-                }
-
-                // Cache the embedding if enabled
-                if ($this->cacheEnabled && $embedding !== null) {
-                    Cache::set($this->getEmbeddingCacheKey($text), $embedding, $this->cacheTtl);
-                }
-
-                return $embedding;
-            } catch (\Exception $e) {
-                $lastException = $e;
-
-                Log::warning('Embedding attempt failed', [
-                    'attempt' => $attempt,
-                    'message' => $e->getMessage(),
-                ]);
-
-                if ($attempt < $this->maxRetries) {
-                    $delayMs = $this->retryDelayMs * (2 ** ($attempt - 1));
-                    usleep($delayMs * 1000);
-                }
+            if ($embedding === null) {
+                Log::error('Provider failed to generate embedding');
+                return null;
             }
+
+            if (count($embedding) !== $this->dimensions) {
+                Log::warning('Embedding dimensions mismatch', [
+                    'expected' => $this->dimensions,
+                    'actual' => count($embedding),
+                ]);
+            }
+
+            // Cache the embedding if enabled
+            if ($this->cacheEnabled) {
+                Cache::set($this->getEmbeddingCacheKey($text), $embedding, $this->cacheTtl);
+            }
+
+            return $embedding;
+        } catch (\Exception $e) {
+            Log::error('Failed to generate embedding', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return null;
         }
-
-        Log::error('Failed to generate embedding after all retries', [
-            'message' => $lastException?->getMessage(),
-        ]);
-
-        return null;
     }
 
     /**
@@ -341,9 +309,9 @@ class EmbeddingService
     }
 
     /**
-     * Check if the AI SDK provider is available.
+     * Check if the AI provider is available.
      *
-     * Makes a test call to verify connectivity to LMStudio.
+     * Makes a test call to verify connectivity.
      *
      * @return bool True if the provider is available
      */
