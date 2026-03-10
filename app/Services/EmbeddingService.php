@@ -94,7 +94,7 @@ class EmbeddingService
         }
 
         try {
-            $embedding = $this->provider->generate($text);
+            $embedding = $this->provider->embed($text);
 
             if ($embedding === null) {
                 Log::error('Provider failed to generate embedding');
