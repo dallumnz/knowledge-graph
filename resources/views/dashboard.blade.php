@@ -22,33 +22,5 @@
             @include('partials.ingest-form')
         </div>
 
-        {{-- Quick Actions Footer --}}
-        <div class="mt-8 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800 p-6">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <flux:heading size="lg">API Access</flux:heading>
-                    <flux:text class="text-sm text-gray-600 dark:text-gray-400">
-                        Use the API to programmatically ingest and search your knowledge graph
-                    </flux:text>
-                </div>
-                <div class="flex gap-3">
-                    <flux:button
-                        href="{{ route('settings.tokens') }}"
-                        variant="outline"
-                        icon="key"
-                    >
-                        Manage API Tokens
-                    </flux:button>
-                    <flux:button
-                        href="{{ url('/api/ingest') }}"
-                        variant="primary"
-                        icon="code-bracket"
-                        disabled
-                    >
-                        API Documentation
-                    </flux:button>
-                </div>
-            </div>
-        </div>
     </div>
 </x-layouts::app>

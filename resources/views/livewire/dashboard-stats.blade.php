@@ -13,7 +13,7 @@
     </div>
 
     {{-- Stats Grid --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         {{-- Nodes Card --}}
         <div class="bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 p-6">
             <div class="flex items-center gap-4">
@@ -50,6 +50,35 @@
                     <flux:text class="text-sm text-gray-500 dark:text-gray-400">Embeddings</flux:text>
                     <flux:heading size="2xl">{{ number_format($embeddingCount) }}</flux:heading>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Quick Actions Footer --}}
+    <div class="my-6 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800 p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <flux:heading size="lg">API Access</flux:heading>
+                <flux:text class="text-sm text-gray-600 dark:text-gray-400">
+                    Use the API to programmatically ingest and search your knowledge graph
+                </flux:text>
+            </div>
+            <div class="flex gap-3">
+                <flux:button
+                    href="{{ route('settings.tokens') }}"
+                    variant="outline"
+                    icon="key"
+                >
+                    Manage API Tokens
+                </flux:button>
+                <flux:button
+                    href="{{ url('/api/ingest') }}"
+                    variant="primary"
+                    icon="code-bracket"
+                    disabled
+                >
+                    API Documentation
+                </flux:button>
             </div>
         </div>
     </div>
@@ -121,35 +150,6 @@
                     <flux:text class="text-gray-500">No recent nodes</flux:text>
                 </div>
             @endif
-        </div>
-    </div>
-
-    {{-- Quick Actions --}}
-    <div class="mt-8 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800 p-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-                <flux:heading size="lg">Get Started</flux:heading>
-                <flux:text class="text-sm text-gray-600 dark:text-gray-400">
-                    Use the API to ingest content into your knowledge graph
-                </flux:text>
-            </div>
-            <div class="flex gap-3">
-                <flux:button
-                    href="{{ route('settings.tokens') }}"
-                    variant="outline"
-                    icon="key"
-                >
-                    Manage API Tokens
-                </flux:button>
-                <flux:button
-                    href="https://github.com/laravel/livewire-starter-kit"
-                    target="_blank"
-                    variant="primary"
-                    icon="code-bracket"
-                >
-                    API Documentation
-                </flux:button>
-            </div>
         </div>
     </div>
 </div>
