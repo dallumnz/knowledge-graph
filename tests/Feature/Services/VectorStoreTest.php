@@ -163,10 +163,10 @@ describe('VectorStore Security Guards', function () {
 
         $queryVector = array_fill(0, 768, 0.1);
 
-        // Exhaust rate limit
+        // Exhaust rate limit (disable cache so each call checks rate limit)
         for ($i = 0; $i < 60; $i++) {
             try {
-                $this->vectorStore->searchSimilar($queryVector, 10, 0.0, 'test_key');
+                $this->vectorStore->searchSimilar($queryVector, 10, 0.0, 'test_key', false);
             } catch (RuntimeException $e) {
                 // Expected after limit
                 break;
@@ -174,7 +174,7 @@ describe('VectorStore Security Guards', function () {
         }
 
         // Should eventually throw rate limit exception
-        expect(fn () => $this->vectorStore->searchSimilar($queryVector, 10, 0.0, 'test_key'))
+        expect(fn () => $this->vectorStore->searchSimilar($queryVector, 10, 0.0, 'test_key', false))
             ->toThrow(RuntimeException::class, 'Rate limit exceeded');
     });
 });

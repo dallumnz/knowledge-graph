@@ -99,7 +99,7 @@ class DashboardStats extends Component
                 'id' => $node->id,
                 'type' => $node->type,
                 'content' => str($node->content)->limit(100),
-                'has_embedding' => $node->embedding !== null,
+                'has_embedding' => $node->embedding()->exists(),
                 'created_at' => $node->created_at->diffForHumans(),
             ])
             ->toArray();

@@ -21,7 +21,7 @@ describe('EmbeddingService', function () {
         $model = $this->service->getModel();
 
         expect($model)->toBeString();
-        expect($model)->toBe('text-embedding-nomic-embed-text-v2');
+        expect($model)->toBe('nomic-embed-text-v1.5');
     });
 
     it('returns null for empty text', function () {

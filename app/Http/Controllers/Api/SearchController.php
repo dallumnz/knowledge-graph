@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Embedding;
 use App\Repositories\NodeRepository;
 use App\Services\Ai\HybridSearchService;
 use App\Services\Ai\RagQueryService;
@@ -212,7 +213,7 @@ class SearchController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        $node = $this->nodeRepository->findById($id, ['embedding', 'outgoingEdges.target', 'incomingEdges.source']);
+        $node = $this->nodeRepository->findById($id, ['outgoingEdges.target', 'incomingEdges.source']);
 
         if ($node === null) {
             return response()->json([
@@ -220,6 +221,8 @@ class SearchController extends Controller
                 'message' => 'Node not found',
             ], 404);
         }
+
+        $hasEmbedding = Embedding::where('node_id', $node->id)->exists();
 
         return response()->json([
             'success' => true,
@@ -230,7 +233,7 @@ class SearchController extends Controller
                 'metadata' => $node->metadata,
                 'created_at' => $node->created_at->toIso8601String(),
                 'updated_at' => $node->updated_at->toIso8601String(),
-                'has_embedding' => $node->embedding !== null,
+                'has_embedding' => $hasEmbedding,
                 'outgoing_edges' => $node->outgoingEdges->map(function ($edge) {
                     return [
                         'id' => $edge->id,
